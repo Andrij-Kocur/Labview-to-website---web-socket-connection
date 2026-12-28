@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabVIEW WebSocket Client</title>
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 24px;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        #container {
+            box-sizing: border-box;
+            width: min(800px, 100%);
+            margin: 0 auto;
+            padding: 20px;
+            border: 5px solid grey;
+            background: #fff;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        /* WebSocket connection indicator */
+        #connectionPanel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin: 18px 0;
+        }
+
+        #connectionLabel {
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #666;
+        }
+
+        #connectionLight {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #f44336;
+            box-shadow: 0 0 8px #f44336;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #connectionLight.connected {
+            background: #00c853;
+            box-shadow: 0 0 8px #00c853;
+        }
+
+        #connectionLight.disconnected {
+            background: #f44336;
+            box-shadow: 0 0 8px #f44336;
+        }
+
+        #chatLog {
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #999;
+            background: #fff;
+        }
+
+        #chatLog p {
+            margin: 0 0 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .event {
+            color: #777;
+        }
+
+        .message {
+            color: #222;
+        }
+
+        .warning {
+            font-weight: bold;
+            color: #b3261e;
+        }
+
+        #examples {
+            color: #666;
+            font-size: 13px;
+        }
+
+        #text {
+            box-sizing: border-box;
+            width: min(500px, 70%);
+            padding: 8px;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin: 4px 4px 4px 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container">
+        <h1>WebSockets Client</h1>
+
+        <div id="connectionPanel" role="status" aria-live="polite">
+            <span id="connectionLabel">DISCONNECTED</span>
+            <div id="connectionLight" class="disconnected"
+                 aria-label="WebSocket disconnected"></div>
+        </div>
+
+        <div id="chatLog" aria-live="polite"></div>
+
+        <p id="examples">e.g. try 'hi', 'name', 'age', 'today'</p>
+
+        <input id="text" type="text" placeholder="Enter a message" />
+        <button id="sendButton" type="button">Send</button>
+        <button id="disconnectButton" type="button">Disconnect</button>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Change localhost to the LabVIEW computer's IP address
+            // when the website is opened from another computer.
+            const SERVER_URL = "ws://localhost:6123";
+
+            const connectionLabel = document.getElementById("connectionLabel");
+            const connectionLight = document.getElementById("connectionLight");
+            const chatLog = document.getElementById("chatLog");
+            const textInput = document.getElementById("text");
+            const sendButton = document.getElementById("sendButton");
+            const disconnectButton = document.getElementById("disconnectButton");
+
+            let socket = null;
+            let reconnectTimer = null;
+            let reconnectDelay = 1000;
+            const MAX_RECONNECT_DELAY = 5000;
+            let manualDisconnect = false;
+
+            function addMessage(text, className) {
+                const paragraph = document.createElement("p");
+                paragraph.className = className || "event";
+                paragraph.textContent = text;
+                chatLog.appendChild(paragraph);
+                chatLog.scrollTop = chatLog.scrollHeight;
+            }
+
+            function updateConnectionStatus(connected) {
+                if (connected) {
+                    connectionLabel.textContent = "CONNECTED";
+                    connectionLight.classList.remove("disconnected");
+                    connectionLight.classList.add("connected");
+                    connectionLight.setAttribute("aria-label", "WebSocket connected");
+                } else {
+                    connectionLabel.textContent = "DISCONNECTED";
+                    connectionLight.classList.remove("connected");
+                    connectionLight.classList.add("disconnected");
+                    connectionLight.setAttribute("aria-label", "WebSocket disconnected");
+                }
+            }
+
+            function clearReconnectTimer() {
+                if (reconnectTimer !== null) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                }
+            }
+
+            function scheduleReconnect() {
+                if (manualDisconnect || reconnectTimer !== null) {
+                    return;
+                }
+
+                reconnectTimer = setTimeout(function () {
+                    reconnectTimer = null;
+                    connect();
+
+                    reconnectDelay = Math.min(
+                        Math.round(reconnectDelay * 1.5),
+                        MAX_RECONNECT_DELAY
+                    );
+                }, reconnectDelay);
+            }
+
+            function connect() {
+                if (manualDisconnect) {
+                    return;
+                }
+
+                // Avoid creating a second socket while one is connecting/open.
+                if (socket &&
+                    (socket.readyState === WebSocket.OPEN ||
+                     socket.readyState === WebSocket.CONNECTING)) {
+                    return;
+                }
+
+                updateConnectionStatus(false);
+
+                try {
+                    const newSocket = new WebSocket(SERVER_URL);
+                    socket = newSocket;
+
+                    newSocket.onopen = function () {
+                        // Ignore events from an older socket.
+                        if (socket !== newSocket) return;
+
+                        clearReconnectTimer();
+                        reconnectDelay = 1000;
+                        updateConnectionStatus(true);
+                        addMessage("Connected to LabVIEW.", "event");
+                        disconnectButton.textContent = "Disconnect";
+                    };
+
+                    newSocket.onmessage = function (event) {
+                        if (socket !== newSocket) return;
+                        addMessage("Received: " + event.data, "message");
+                    };
+
+                    newSocket.onerror = function () {
+                        if (socket !== newSocket) return;
+
+                        // onclose will schedule the retry.
+                        try {
+                            newSocket.close();
+                        } catch (error) {
+                            scheduleReconnect();
+                        }
+                    };
+
+                    newSocket.onclose = function () {
+                        if (socket !== newSocket) return;
+
+                        updateConnectionStatus(false);
+
+                        if (!manualDisconnect) {
+                            scheduleReconnect();
+                        }
+                    };
+
+                } catch (error) {
+                    updateConnectionStatus(false);
+                    scheduleReconnect();
+                }
+            }
+
+            function sendMessage() {
+                const message = textInput.value.trim();
+
+                if (message === "") {
+                    addMessage("Please enter a message.", "warning");
+                    return;
+                }
+
+                if (!socket || socket.readyState !== WebSocket.OPEN) {
+                    addMessage("Not connected to LabVIEW. Message not sent.", "warning");
+                    return;
+                }
+
+                socket.send(message);
+                addMessage("Sent: " + message, "event");
+                textInput.value = "";
+            }
+
+            sendButton.addEventListener("click", sendMessage);
+
+            textInput.addEventListener("keydown", function (event) {
+                if (event.key === "Enter") {
+                    sendMessage();
+                }
+            });
+
+            disconnectButton.addEventListener("click", function () {
+                if (manualDisconnect) {
+                    // Clicking Connect resumes automatic connection attempts.
+                    manualDisconnect = false;
+                    reconnectDelay = 1000;
+                    disconnectButton.textContent = "Disconnect";
+                    connect();
+                } else {
+                    // Manual disconnect pauses automatic retries.
+                    manualDisconnect = true;
+                    clearReconnectTimer();
+
+                    if (socket) {
+                        const socketToClose = socket;
+                        socket = null;
+                        socketToClose.close();
+                    }
+
+                    updateConnectionStatus(false);
+                    disconnectButton.textContent = "Connect";
+                    addMessage("Manually disconnected. Automatic reconnect paused.", "event");
+                }
+            });
+
+            // Start connecting when the page loads.
+            updateConnectionStatus(false);
+            connect();
+        });
+    </script>
+</body>
+</html>

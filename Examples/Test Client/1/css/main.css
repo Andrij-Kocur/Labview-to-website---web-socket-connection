@@ -1,0 +1,58 @@
+body {  
+    font-family:Arial, Helvetica, sans-serif;  
+}  
+#container{  
+    border:5px solid grey;  
+    width:800px;  
+    margin:0 auto;  
+    padding:10px;  
+}  
+#chatLog{  
+    padding:5px;  
+    border:1px solid black;  
+}  
+#chatLog p {  
+    margin:0;  
+}  
+.event {  
+    color:#999;  
+}  
+.warning{  
+    font-weight:bold;  
+    color:#CCC;  
+}  
+
+/* WebSocket connection indicator */
+
+#connectionPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 15px 0;
+    gap: 6px;
+}
+
+#connectionLabel {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: #CCC;
+}
+
+#connectionLight {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    transition: background-color 0.3s ease;
+}
+
+#connectionLight.connected {
+    background-color: #00C853;
+    box-shadow: 0 0 8px #00C853;
+}
+
+#connectionLight.disconnected {
+    background-color: #F44336;
+    box-shadow: 0 0 8px #F44336;
+}

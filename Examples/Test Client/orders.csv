@@ -1,0 +1,13 @@
+orderNo,description,fgCode,created,delivery,orderSize,batchSize,type,recipeVersion,bin,status
+1001,Layer mash 16%,FG-204,2026-11-23,2026-12-02,20000,2000,Mash,3,FPB4,running
+1002,Broiler grower pellets,FG-311,2026-11-24,2026-12-03,30000,3000,Pellets,1,FPB2,queued
+1003,Broiler starter crumbs,FG-118,2026-11-24,2026-12-04,10000,2000,Crumbs,2,FPB1,queued
+1004,Dairy cow concentrate,FG-420,2026-11-25,2026-12-05,24000,4000,Pellets,4,FPB5,queued
+1005,Pig grower mash,FG-152,2026-11-25,2026-12-05,18000,3000,Mash,2,FPB4,queued
+1006,Layer pellets 17%,FG-207,2026-11-26,2026-12-08,30000,3000,Pellets,2,FPB3,queued
+1007,Chick starter crumbs,FG-110,2026-11-26,2026-12-09,8000,2000,Crumbs,1,FPB1,queued
+1008,Horse performance mix,FG-515,2026-11-27,2026-12-10,12000,2000,Pellets,3,FPB6,queued
+1009,Sheep finisher mash,FG-330,2026-11-28,2026-12-11,15000,2500,Mash,1,FPB2,queued
+1010,Turkey grower crumbs,FG-244,2026-11-29,2026-12-12,14000,2000,Crumbs,2,FPB3,queued
+1011,Broiler finisher pellets,FG-312,2026-11-29,2026-11-29,27000,3000,Pellets,3,FPB2,queued
+1012,Layer breeder mash,FG-209,2026-11-30,2026-12-15,20000,2000,Mash,1,FPB4,queued
