@@ -2,7 +2,7 @@
 
 A web front end for a LabVIEW back end, linked by a WebSocket. LabVIEW reads order data from CSV files, sorts it and assigns it to the relevant parameters, then broadcasts it to a browser page that shows the orders live.
 
-![Order Scheduler dashboard](docs/screenshot.png)
+![Order Scheduler dashboard](screenshot.png)
 
 ## Features
 
